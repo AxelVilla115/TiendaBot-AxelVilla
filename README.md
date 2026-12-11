@@ -23,12 +23,8 @@ Dominio: tienda en línea. Relación **Categoría 1 → N Productos**.
 
 | Servicio | URL pública |
 |---|---|
-| Servicio principal (Spring + MySQL) | https://PRINCIPAL.up.railway.app |
-| Servicio auxiliar (Node, descuentos) | https://DESCUENTOS.up.railway.app |
-
-Pruebas rápidas en el navegador:
-- `https://PRINCIPAL.up.railway.app/productos`
-- `https://DESCUENTOS.up.railway.app/health`
+| Servicio principal (Spring + MySQL) | https://zonal-reverence-production-f1f3e810.up.railway.app |
+| Servicio auxiliar (Node, descuentos) | https://tiendabot-axelvilla-production.up.railway.app |
 
 ## Bot de Telegram
 
@@ -73,9 +69,9 @@ Requisitos: Java 17 o superior y Maven.
    (Hay archivos `.example` como referencia.)
 3. Indicar la URL del servicio principal:
    ```bash
-   export API_URL=https://TU-PRINCIPAL.up.railway.app
+   export API_URL=https://zonal-reverence-production-f1f3e810.up.railway.app
    ```
-   En PowerShell: `$env:API_URL="https://TU-PRINCIPAL.up.railway.app"`.
+   En PowerShell: `$env:API_URL="https://zonal-reverence-production-f1f3e810.up.railway.app"`.
    Si no se define, usa `http://localhost:8080`.
 4. Arrancar el bot:
    ```bash
