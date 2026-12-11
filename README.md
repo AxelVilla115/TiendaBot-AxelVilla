@@ -1,31 +1,92 @@
 # Proyecto Integrador – Tienda en línea
 
-Alumno → **Bot de Telegram (Java, local)** → **Servicio principal (Spring + MySQL, nube)** → **Servicio de descuentos (Node, nube)**
+Aplicación con tres piezas que se comunican por HTTP:
 
 ```
-tienda/
-├── servicio-principal/   Spring Boot + MySQL (Railway)
-├── servicio-descuentos/  Node + Express, sin BD (Railway)
-└── bot/                  Bot de Telegram en Java (corre en tu PC)
+Alumno en Telegram
+  → Bot de Telegram en Java (corre en mi computadora)
+    → Servicio principal en Spring + MySQL (Railway)
+      → Servicio auxiliar de descuentos en Node, sin BD (Railway)
 ```
 
-## Datos de entrega (completa estos campos)
-- Repo: `https://github.com/<tu-usuario>/<tu-repo>`
-- Servicio principal: `https://<TU-PRINCIPAL>.up.railway.app`
-- Servicio de descuentos: `https://<TU-DESCUENTOS>.up.railway.app`
-- Bot: `@test_axelwebbot`
-- Credenciales de prueba Basic Auth: usuario `<AUTH_USER>` / contraseña `<AUTH_PASSWORD>` (de prueba)
+Dominio: tienda en línea. Relación **Categoría 1 → N Productos**.
+
+## Estructura del repo
+
+```
+├── servicio-principal/   Spring Boot + MySQL
+├── servicio-descuentos/  Node + Express (sin base de datos)
+└── bot/                  Bot de Telegram en Java (solo local)
+```
+
+## URLs de los servicios
+
+| Servicio | URL pública |
+|---|---|
+| Servicio principal (Spring + MySQL) | https://PRINCIPAL.up.railway.app |
+| Servicio auxiliar (Node, descuentos) | https://DESCUENTOS.up.railway.app |
+
+Pruebas rápidas en el navegador:
+- `https://PRINCIPAL.up.railway.app/productos`
+- `https://DESCUENTOS.up.railway.app/health`
+
+## Bot de Telegram
+
+- **Username:** [@test_axelwebbot](https://t.me/test_axelwebbot)
+- Comandos: `listar`, `buscar <id>`, `categorias`, `agregar nombre;precio;categoriaId`
+    - Ejemplo: `agregar Mouse gamer;450.50;1`
+
+## Credenciales de prueba (Basic Auth)
+
+Las escrituras (POST) requieren Basic Auth con un solo usuario, configurado por variables de entorno (`AUTH_USER` y `AUTH_PASSWORD`). Los GET son públicos.
+
+| Usuario | Contraseña |
+|---|---|
+| `admin` | `axelvilla123` |
 
 ## Porcentaje de descuento por categoría
-| Categoría   | Descuento |
-|-------------|-----------|
+
+| Categoría | Descuento |
+|---|---|
 | Electronica | 10 % |
-| Ropa        | 15 % |
-| Hogar       | 20 % |
-| Libros      | 5 % |
-| Otra        | 0 % |
+| Ropa | 15 % |
+| Hogar | 20 % |
+| Libros | 5 % |
+| Cualquier otra | 0 % |
+
+## Cómo correr el bot
+
+El bot **no se despliega**: corre en mi computadora y le habla al servicio principal ya desplegado.
+
+Requisitos: Java 17 o superior y Maven.
+
+1. Entrar a la carpeta del bot:
+   ```bash
+   cd bot
+   ```
+2. Crear dos archivos locales (están en `.gitignore`, no se suben a GitHub):
+    - `token.txt`: contiene solo el token del bot (el que da @BotFather).
+    - `credenciales.txt`: una sola línea con `usuario:password`, igual a las credenciales de Basic Auth. Ejemplo:
+      ```
+      admin:axelvilla123
+      ```
+   (Hay archivos `.example` como referencia.)
+3. Indicar la URL del servicio principal:
+   ```bash
+   export API_URL=https://TU-PRINCIPAL.up.railway.app
+   ```
+   En PowerShell: `$env:API_URL="https://TU-PRINCIPAL.up.railway.app"`.
+   Si no se define, usa `http://localhost:8080`.
+4. Arrancar el bot:
+   ```bash
+   mvn -q compile exec:java
+   ```
+5. Abrir Telegram, buscar `@test_axelwebbot`, pulsar **Start** y usar los comandos.
+
+> El bot debe correr desde la carpeta `bot/`, porque ahí busca `token.txt` y `credenciales.txt`.
 
 ## Endpoints del servicio principal
+
 | Método | Ruta | Auth | Respuestas |
 |---|---|---|---|
 | GET | `/productos` | No | 200 |
@@ -35,46 +96,24 @@ tienda/
 | POST | `/productos` | **Basic Auth** | 201 / 400 / 401 |
 | POST | `/categorias` | **Basic Auth** | 201 / 400 / 401 / 409 |
 
-Body POST producto: `{"nombre":"Mouse","precio":450.50,"categoriaId":1}`
-Si el servicio de descuentos está caído, `descuentoPorcentaje` y `precioFinal` regresan `null` (no truena).
+Body para crear un producto:
+
+```json
+{ "nombre": "Mouse gamer", "precio": 450.50, "categoriaId": 1 }
+```
+
+Cada producto incluye `descuentoPorcentaje` y `precioFinal`, obtenidos del servicio auxiliar. Si el auxiliar no responde, esos dos campos regresan `null` y el principal sigue respondiendo con normalidad.
 
 ## Variables de entorno
-**servicio-principal**
-| Variable | Ejemplo |
+
+**Servicio principal**
+
+| Variable | Descripción |
 |---|---|
-| `DB_URL` | `jdbc:mysql://HOST:PUERTO/railway?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC` |
-| `DB_USER` | `root` |
-| `DB_PASSWORD` | (la de tu MySQL en Railway) |
-| `AUTH_USER` / `AUTH_PASSWORD` | usuario y contraseña del Basic Auth |
-| `DESCUENTOS_URL` | URL pública del servicio de descuentos |
-| `PORT` | lo pone Railway |
+| `DB_URL` | URL JDBC de MySQL |
+| `DB_USER` / `DB_PASSWORD` | Usuario y contraseña de MySQL |
+| `AUTH_USER` / `AUTH_PASSWORD` | Usuario y contraseña del Basic Auth |
+| `DESCUENTOS_URL` | URL pública del servicio auxiliar |
+| `PORT` | Puerto (lo asigna Railway) |
 
-**servicio-descuentos**: solo `PORT` (lo pone Railway).
-
-## Correr en local
-```bash
-# 1) Descuentos
-cd servicio-descuentos && npm install && npm start          # :3000
-
-# 2) Principal (PowerShell)
-cd servicio-principal
-$env:DB_URL="jdbc:mysql://HOST:PUERTO/railway?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
-$env:DB_USER="root"; $env:DB_PASSWORD="..."
-$env:AUTH_USER="admin"; $env:AUTH_PASSWORD="1234"
-$env:DESCUENTOS_URL="http://localhost:3000"
-mvn spring-boot:run                                          # :8080
-# (en bash/Mac/Linux usa: export DB_URL=... etc.)
-```
-
-## Correr el bot (local, NO se despliega)
-1. Entra a `bot/` y crea **`token.txt`** (solo el token de BotFather) y **`credenciales.txt`** (una línea: `usuario:password`, igual a `AUTH_USER:AUTH_PASSWORD`). Ver los `.example`. Están en `.gitignore`.
-2. Apunta a tu servicio ya desplegado y arranca:
-```powershell
-cd bot
-$env:API_URL="https://<TU-PRINCIPAL>.up.railway.app"
-mvn -q compile exec:java
-```
-3. En Telegram abre `@test_axelwebbot`: `listar`, `buscar 1`, `categorias`, `agregar Mouse gamer;450.50;1`.
-
-## Despliegue en Railway
-Un mismo repo, dos servicios: en cada servicio de Railway configura **Root Directory** = `servicio-principal` o `servicio-descuentos`, y sus variables. Genera dominio público en *Settings → Networking*.
+**Servicio auxiliar:** solo `PORT` (lo asigna Railway).
